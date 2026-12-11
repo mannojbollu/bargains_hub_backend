@@ -36,7 +36,9 @@ export const createReviewSchema = z.object({
 const bookFormat = z.enum(["paperback", "hardback", "audiobook"]);
 const stockStatus = z.enum(["in_stock", "low_stock", "out_of_stock", "pre_order"]);
 
-export const createBookSchema = z.object({
+// Fields without defaults: zod 4 applies .default() inside .partial(), which would
+// reset every untouched field on an edit, so the defaults live only on create.
+const bookFields = z.object({
   title: z.string().min(1).max(300),
   author: z.string().min(1).max(200),
   isbn: z.string().min(1).max(30),
@@ -45,7 +47,7 @@ export const createBookSchema = z.object({
   format: bookFormat,
   price: z.number().positive(),
   originalPrice: z.number().positive(),
-  stock: stockStatus.default("in_stock"),
+  stock: stockStatus,
   // When present, the route derives `stock` from this instead of trusting the
   // `stock` field above directly — see products.ts.
   stockQuantity: z.number().int().min(0).optional(),
@@ -53,13 +55,23 @@ export const createBookSchema = z.object({
   pages: z.number().int().positive(),
   language: z.string().min(1).max(60),
   publishedAt: z.string().min(1).max(20),
-  description: z.string().max(4000).default(""),
-  tags: z.array(z.string()).default([]),
-  coverFrom: z.string().default("#1f4735"),
-  coverTo: z.string().default("#3f7d5c"),
-  bestseller: z.boolean().default(false),
-  isNew: z.boolean().default(false),
+  description: z.string().max(4000),
+  tags: z.array(z.string()),
+  coverFrom: z.string(),
+  coverTo: z.string(),
+  bestseller: z.boolean(),
+  isNew: z.boolean(),
 });
 
-export const updateBookSchema = createBookSchema.partial();
+export const createBookSchema = bookFields.extend({
+  stock: bookFields.shape.stock.default("in_stock"),
+  description: bookFields.shape.description.default(""),
+  tags: bookFields.shape.tags.default([]),
+  coverFrom: bookFields.shape.coverFrom.default("#1f4735"),
+  coverTo: bookFields.shape.coverTo.default("#3f7d5c"),
+  bestseller: bookFields.shape.bestseller.default(false),
+  isNew: bookFields.shape.isNew.default(false),
+});
+
+export const updateBookSchema = bookFields.partial();
 
